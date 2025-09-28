@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2D Racing Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    canvas {
+      background: #555;
+      border: 4px solid white;
+      display: block;
+    }
+    #restartBtn {
+      display: none;
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 18px;
+      font-weight: bold;
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #restartBtn:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <button id="restartBtn">Restart Game</button>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let car, enemies, score, gameOver, keys;
+
+    // Initialize game
+    function initGame() {
+      car = { x: 180, y: 500, width: 40, height: 80, color: "red", speed: 5 };
+      enemies = [];
+      score = 0;
+      gameOver = false;
+      keys = {};
+      restartBtn.style.display = "none";
+      gameLoop();
+    }
+
+    // Controls
+    document.addEventListener("keydown", (e) => keys[e.code] = true);
+    document.addEventListener("keyup", (e) => keys[e.code] = false);
+
+    // Enemy creator
+    function createEnemy() {
+      const enemyX = Math.random() * (canvas.width - 40);
+      enemies.push({
+        x: enemyX,
+        y: -100,
+        width: 40,
+        height: 80,
+        color: "blue",
+        speed: 3 + Math.random() * 2
+      });
+    }
+
+    // Collision check
+    function isColliding(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    // Game loop
+    function gameLoop() {
+      if (gameOver) {
+        ctx.fillStyle = "white";
+        ctx.font = "40px Arial";
+        ctx.fillText("GAME OVER!", 80, 300);
+        ctx.font = "20px Arial";
+        ctx.fillText("Score: " + score, 150, 340);
+        restartBtn.style.display = "block"; // Show restart button
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Move player
+      if (keys["ArrowLeft"] && car.x > 0) car.x -= car.speed;
+      if (keys["ArrowRight"] && car.x < canvas.width - car.width) car.x += car.speed;
+      if (keys["ArrowUp"] && car.y > 0) car.y -= car.speed;
+      if (keys["ArrowDown"] && car.y < canvas.height - car.height) car.y += car.speed;
+
+      // Draw player
+      ctx.fillStyle = car.color;
+      ctx.fillRect(car.x, car.y, car.width, car.height);
+
+      // Handle enemies
+      enemies.forEach((enemy, i) => {
+        enemy.y += enemy.speed;
+        ctx.fillStyle = enemy.color;
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+
+        // Check collision
+        if (isColliding(car, enemy)) {
+          gameOver = true;
+        }
+
+        // Remove off-screen enemies
+        if (enemy.y > canvas.height) {
+          enemies.splice(i, 1);
+          score++;
+        }
+      });
+
+      // Add new enemies
+      if (Math.random() < 0.02) createEnemy();
+
+      // Draw score
+      ctx.fillStyle = "white";
+      ctx.font = "20px Arial";
+      ctx.fillText("Score: " + score, 10, 30);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Restart button action
+    restartBtn.addEventListener("click", () => {
+      initGame();
+    });
+
+    // Start game
+    initGame();
+  </script>
+</body>
+</html>
